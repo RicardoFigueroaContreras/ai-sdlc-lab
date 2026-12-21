@@ -44,7 +44,7 @@ Each test uses a fresh in-memory store, so cases stay isolated.
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/tasks` | Create a task |
-| `GET` | `/tasks` | List all tasks |
+| `GET` | `/tasks` | List tasks, optionally filtered by `completed` |
 | `GET` | `/tasks/{task_id}` | Get one task |
 | `PATCH` | `/tasks/{task_id}` | Partially update a task |
 | `DELETE` | `/tasks/{task_id}` | Delete a task |
@@ -59,6 +59,16 @@ curl -X POST http://127.0.0.1:8000/tasks \
 
 `title` is required, must be non-blank, and is limited to 200 characters after surrounding whitespace is trimmed. `description` is optional, trimmed the same way, and limited to 2000 characters. A blank description is stored as `null`. `completed` defaults to `false`.
 
+### List tasks
+
+```bash
+curl http://127.0.0.1:8000/tasks
+curl "http://127.0.0.1:8000/tasks?completed=true"
+curl "http://127.0.0.1:8000/tasks?completed=false"
+```
+
+Tasks return in ascending `id` order. Omit `completed` to list all tasks. Pass `completed=true` for completed tasks or `completed=false` for incomplete tasks. Matching is case-insensitive, and FastAPI also accepts `1`/`0`, `yes`/`no`, and `on`/`off`. Other values, including an empty string, return `422 Unprocessable Entity`.
+
 ### Update a task
 
 ```bash
@@ -71,7 +81,7 @@ Omitted fields stay unchanged. Send `"description": null` to clear a description
 
 ## Error handling
 
-- `422 Unprocessable Entity` for invalid request bodies, such as a missing or blank title, a `null` title or completed flag, or a value that exceeds its length limit after trimming
+- `422 Unprocessable Entity` for invalid request bodies or query parameters, such as a missing or blank title, a `null` title or completed flag, a value that exceeds its length limit after trimming, or a non-boolean `completed` query value on `GET /tasks`
 - `404 Not Found` when a task id does not exist, with a body like `{"detail": "Task 99 not found"}`
 
 ## Project structure
