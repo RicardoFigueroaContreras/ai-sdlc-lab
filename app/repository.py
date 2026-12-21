@@ -54,8 +54,12 @@ class InMemoryTaskRepository:
             if not updates:
                 return existing
 
-            updated = existing.model_copy(
-                update={**updates, "updated_at": datetime.now(timezone.utc)}
+            updated = Task.model_validate(
+                {
+                    **existing.model_dump(),
+                    **updates,
+                    "updated_at": datetime.now(timezone.utc),
+                }
             )
             self._tasks[task_id] = updated
             return updated

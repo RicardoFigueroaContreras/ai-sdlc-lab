@@ -129,6 +129,75 @@ def test_update_task_rejects_blank_title(client: TestClient) -> None:
     assert response.status_code == 422
 
 
+def test_update_task_rejects_null_title_and_completed(client: TestClient) -> None:
+    created = client.post(
+        "/tasks",
+        json={"title": "Original", "description": "Keep", "completed": False},
+    ).json()
+
+    title_response = client.patch(f"/tasks/{created['id']}", json={"title": None})
+    completed_response = client.patch(
+        f"/tasks/{created['id']}", json={"completed": None}
+    )
+    stored = client.get(f"/tasks/{created['id']}")
+
+    assert title_response.status_code == 422
+    assert completed_response.status_code == 422
+    assert stored.status_code == 200
+    assert stored.json()["title"] == "Original"
+    assert stored.json()["completed"] is False
+    assert stored.json()["description"] == "Keep"
+
+
+def test_update_task_clears_description_with_null(client: TestClient) -> None:
+    created = client.post(
+        "/tasks",
+        json={"title": "Original", "description": "Remove me"},
+    ).json()
+
+    response = client.patch(f"/tasks/{created['id']}", json={"description": None})
+
+    assert response.status_code == 200
+    assert response.json()["description"] is None
+    assert response.json()["title"] == "Original"
+
+
+def test_create_task_applies_length_limits_after_stripping(client: TestClient) -> None:
+    title = f" {'a' * 200} "
+    description = " " * 2001
+
+    response = client.post(
+        "/tasks",
+        json={"title": title, "description": description},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["title"] == "a" * 200
+    assert body["description"] is None
+
+
+def test_create_task_rejects_title_longer_than_limit_after_stripping(
+    client: TestClient,
+) -> None:
+    response = client.post("/tasks", json={"title": f" {'a' * 201} "})
+    assert response.status_code == 422
+
+
+def test_update_task_applies_length_limits_after_stripping(client: TestClient) -> None:
+    created = client.post("/tasks", json={"title": "Original"}).json()
+
+    response = client.patch(
+        f"/tasks/{created['id']}",
+        json={"title": f" {'b' * 200} ", "description": " " * 2001},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "b" * 200
+    assert body["description"] is None
+
+
 def test_delete_task(client: TestClient) -> None:
     created = client.post("/tasks", json={"title": "Remove me"}).json()
 

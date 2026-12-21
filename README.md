@@ -57,7 +57,7 @@ curl -X POST http://127.0.0.1:8000/tasks \
   -d '{"title": "Write tests", "description": "Cover CRUD paths"}'
 ```
 
-`title` is required, must be non-blank, and is limited to 200 characters. `description` is optional and limited to 2000 characters. `completed` defaults to `false`.
+`title` is required, must be non-blank, and is limited to 200 characters after surrounding whitespace is trimmed. `description` is optional, trimmed the same way, and limited to 2000 characters. A blank description is stored as `null`. `completed` defaults to `false`.
 
 ### Update a task
 
@@ -67,11 +67,11 @@ curl -X PATCH http://127.0.0.1:8000/tasks/1 \
   -d '{"completed": true}'
 ```
 
-Omitted fields stay unchanged.
+Omitted fields stay unchanged. Send `"description": null` to clear a description. `title` and `completed` cannot be `null`.
 
 ## Error handling
 
-- `422 Unprocessable Entity` for invalid request bodies, such as a missing or blank title
+- `422 Unprocessable Entity` for invalid request bodies, such as a missing or blank title, a `null` title or completed flag, or a value that exceeds its length limit after trimming
 - `404 Not Found` when a task id does not exist, with a body like `{"detail": "Task 99 not found"}`
 
 ## Project structure
