@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -83,3 +84,6 @@ class Task(BaseModel):
     completed: bool
     created_at: datetime
     updated_at: datetime
+
+
+CompletedFilter: TypeAlias = bool | None

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from threading import Lock
 
 from app.exceptions import TaskNotFoundError
-from app.schemas import Task, TaskCreate, TaskUpdate
+from app.schemas import CompletedFilter, Task, TaskCreate, TaskUpdate
 
 
 class InMemoryTaskRepository:
@@ -33,9 +33,12 @@ class InMemoryTaskRepository:
             self._next_id += 1
             return task
 
-    def list(self) -> list[Task]:
+    def list(self, completed: CompletedFilter = None) -> list[Task]:
         with self._lock:
-            return [self._tasks[task_id] for task_id in sorted(self._tasks)]
+            tasks = [self._tasks[task_id] for task_id in sorted(self._tasks)]
+            if completed is None:
+                return tasks
+            return [task for task in tasks if task.completed is completed]
 
     def get(self, task_id: int) -> Task:
         with self._lock:

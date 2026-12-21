@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from app.repository import InMemoryTaskRepository
-from app.schemas import Task, TaskCreate, TaskUpdate
+from app.schemas import CompletedFilter, Task, TaskCreate, TaskUpdate
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -20,9 +20,13 @@ def create_task(
 
 @router.get("", response_model=list[Task])
 def list_tasks(
+    completed: CompletedFilter = Query(
+        default=None,
+        description="Return only completed (true) or incomplete (false) tasks.",
+    ),
     repository: InMemoryTaskRepository = Depends(get_repository),
 ) -> list[Task]:
-    return repository.list()
+    return repository.list(completed=completed)
 
 
 @router.get("/{task_id}", response_model=Task)

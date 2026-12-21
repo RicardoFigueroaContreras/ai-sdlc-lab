@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -69,6 +70,86 @@ def test_list_tasks_returns_created_items_in_id_order(client: TestClient) -> Non
     body = response.json()
     assert [task["title"] for task in body] == ["First", "Second"]
     assert body[1]["completed"] is True
+
+
+def _create_mixed_tasks(client: TestClient) -> None:
+    client.post("/tasks", json={"title": "Open 1", "completed": False})
+    client.post("/tasks", json={"title": "Done 1", "completed": True})
+    client.post("/tasks", json={"title": "Open 2", "completed": False})
+    client.post("/tasks", json={"title": "Done 2", "completed": True})
+
+
+def test_list_tasks_without_filter_returns_all_in_id_order(client: TestClient) -> None:
+    _create_mixed_tasks(client)
+
+    response = client.get("/tasks")
+
+    assert response.status_code == 200
+    assert [task["id"] for task in response.json()] == [1, 2, 3, 4]
+
+
+def test_list_tasks_filters_completed_true_in_id_order(client: TestClient) -> None:
+    _create_mixed_tasks(client)
+
+    response = client.get("/tasks", params={"completed": "true"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [(task["id"], task["title"]) for task in body] == [
+        (2, "Done 1"),
+        (4, "Done 2"),
+    ]
+    assert all(task["completed"] is True for task in body)
+
+
+def test_list_tasks_filters_completed_false_in_id_order(client: TestClient) -> None:
+    _create_mixed_tasks(client)
+
+    response = client.get("/tasks", params={"completed": "false"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [(task["id"], task["title"]) for task in body] == [
+        (1, "Open 1"),
+        (3, "Open 2"),
+    ]
+    assert all(task["completed"] is False for task in body)
+
+
+def test_list_tasks_filter_returns_empty_when_no_tasks_match(
+    client: TestClient,
+) -> None:
+    client.post("/tasks", json={"title": "Open only", "completed": False})
+
+    response = client.get("/tasks", params={"completed": "true"})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_tasks_filter_reflects_completion_updates(client: TestClient) -> None:
+    created = client.post("/tasks", json={"title": "Flip me"}).json()
+
+    assert len(client.get("/tasks", params={"completed": "false"}).json()) == 1
+    assert client.get("/tasks", params={"completed": "true"}).json() == []
+
+    patch_response = client.patch(
+        f"/tasks/{created['id']}", json={"completed": True}
+    )
+    assert patch_response.status_code == 200
+
+    assert client.get("/tasks", params={"completed": "false"}).json() == []
+    completed_tasks = client.get("/tasks", params={"completed": "true"}).json()
+    assert [task["id"] for task in completed_tasks] == [created["id"]]
+
+
+@pytest.mark.parametrize("raw_value", ["invalid", "maybe", "2", "", "null"])
+def test_list_tasks_rejects_invalid_completed_filter(
+    client: TestClient, raw_value: str
+) -> None:
+    response = client.get("/tasks", params={"completed": raw_value})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", "completed"]
 
 
 def test_get_task(client: TestClient) -> None:
