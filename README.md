@@ -39,6 +39,8 @@ pytest
 
 Each test uses a fresh in-memory store, so cases stay isolated.
 
+GitHub Actions runs the same suite on every pull request targeting `main` and on every push to `main`. The check appears on the pull request as pass or fail.
+
 ## API
 
 | Method | Path | Description |
@@ -89,4 +91,5 @@ tests/
 requirements.txt
 pytest.ini
 README.md
+.github/workflows/ci.yml
 ```
